@@ -31,16 +31,19 @@ export function updateMeals() {
   const m = MEALS.find(([h]) => hour >= h && hour < h + .5);
   if (!m) { house.lastMeal = null; return; }
   if (house.meal || house.lastMeal === m[1]) return;
+  startMeal(m);
+}
+function startMeal(m, eatNow) {   // eatNow: the food is already made (switching to real time during the meal's eating hour)
   house.lastMeal = m[1];
   const awake = people.filter(p => !bedtime(p));
   if (!awake.length) return;
   const kd = p => Math.hypot(p.x - SPOTS.cook.x, p.z - SPOTS.cook.z), cook = awake.reduce((a, b) => kd(b) < kd(a) ? b : a), others = awake.filter(p => p !== cook);   // whoever is nearest the kitchen cooks
   const helper = others.length && (Q.has('together') || Math.random() < .5) ? others[0] : null;   // sometimes they cook together
-  house.meal = { name: m[1], stage: 'cook', cook, helper, ate: new Set() };
+  house.meal = { name: m[1], stage: eatNow ? 'eat' : 'cook', tv: m[1] === 'lunch' && Math.random() < .5, cook, helper: eatNow ? null : helper, ate: new Set() };
   Object.assign(SPOTS.cook, { label: helper ? `cooking ${m[1]} together` : `cooking ${m[1]}`, icon: m[2] });
   SPOTS.prep.label = `chopping veggies for ${m[1]}`;
-  SPOTS.eat1.label = SPOTS.eat2.label = `having ${m[1]} together`;
-  redirect(cook); if (helper) redirect(helper);
+  SPOTS.eat1.label = SPOTS.eat2.label = `having ${m[1]} together`; SPOTS.eattv1.label = SPOTS.eattv2.label = `having ${m[1]} in front of the TV`;   // lunch is at the table or on the sofa, picked at random
+  if (eatNow) awake.forEach(redirect); else { redirect(cook); if (helper) redirect(helper); }
 }
 function redirect(p) {   // a meal call stops anyone walking off to something else (a long walk would ignore it for hours of game time)
   if (p.mode === 'walk' && !p.cmd && !/^(cook|prep|eat)/.test(p.target || '')) { release(p); p.mode = 'idle'; p.spot = null; p.after = p.want = p.coatWant = null; }
@@ -162,7 +165,7 @@ function choosePerson(p) {
   const hm = house.meal;
   if (hm && hm.stage === 'cook' && p === hm.cook) return goTo(p, 'cook', SPOTS);
   if (hm && hm.stage === 'cook' && p === hm.helper) return goTo(p, 'prep', SPOTS);
-  if (hm && hm.stage === 'eat' && !hm.ate.has(p)) { const k = ['eat1', 'eat2'].find(k => free(k, p)); if (k) return goTo(p, k, SPOTS); }
+  if (hm && hm.stage === 'eat' && !hm.ate.has(p)) { const k = (hm.tv ? ['eattv1', 'eattv2'] : ['eat1', 'eat2']).find(k => free(k, p)); if (k) return goTo(p, k, SPOTS); }
   if (house.tv && !hm) { const k = ['tv1', 'tv2'].find(k => free(k, p)); if (k) return goTo(p, k, SPOTS); }
   if (house.walkInvite === p) { house.walkInvite = null; return goTo(p, 'stroll2', SPOTS); }
   if (p.round) {   // in the middle of the watering round: on to the next stop (after meals, TV and so on)
@@ -198,7 +201,7 @@ function choosePerson(p) {
 function startPersonAct(p) {
   const sp = SPOTS[p.target]; p.spot = p.target; p.last = p.target; p.mode = 'act';
   p.x = sp.x; p.z = sp.z; p.heading = sp.h; p.timer = sp.pose === 'lie' ? 9e9 : p.target === 'cook' || p.target === 'prep' || sp.anim === 'eat' ? rand(25, 35) : p.target === 'lift' || p.target === 'curl' ? rand(22, 32) : p.target === 'freshen' ? rand(10, 16) : p.target === 'playcats' || p.target === 'fetch' ? rand(15, 20) : p.target === 'coffee' ? rand(18, 24) : p.target.startsWith('water_') ? rand(1.2, 1.7) : rand(45, 75); p.callT = 0; p.bubbleT = 0; p.dur = p.timer; p.startedAt = simT; if (p.target === 'coffee') { p.hadCoffee = true; Object.assign(SPOTS.coffee, p.id === 'izzy' ? { icon: '🍵', label: 'making spearmint tea' } : { icon: '♨️', label: 'having a mug of hot water' }); }   // Oj has spearmint tea in the morning, Suj hot water
-  if (/^(closet|door)/.test(p.target)) { p.timer = p.dur = p.target.startsWith('door') ? rand(1.5, 2.2) : rand(3, 4); p.startedAt = simT - MIN_ACT; return; }   // a quick change (not held for MIN_ACT)
+  if (/^(closet|door)/.test(p.target)) { p.timer = p.dur = p.target.startsWith('door') ? rand(1.5, 2.2) : rand(3, 4); if (speed < 1) p.timer = p.dur = Math.min(p.dur, 2); p.startedAt = simT - MIN_ACT; return; }   // a quick change (not held for MIN_ACT)
   p.napUntil = sp.pose === 'lie' && !bedtime(p) ? hour + rand(.9, 1.1) : null;   // an afternoon nap lasts about an hour
   if (sp.pose === 'lie') sp.label = p.napUntil ? 'taking an afternoon nap' : 'sleeping';
   p.recent = [p.target, ...(p.recent || [])].slice(0, 4);
@@ -305,6 +308,24 @@ export function command(p, value, dur) {   // dur in in-game minutes (= sim seco
 // switching to real time at night (or any time they should be in bed): stop what they're doing, change into pyjamas in the closet and go to sleep
 onRealSync(() => people.forEach(p => { if (bedtime(p) && !(p.mode === 'act' && SPOTS[p.spot].pose === 'lie')) { if (p.cmd) endCommand(p); interrupt(p); p.round = null; p.after = p.want = p.coatWant = null; } }));
 
+// switching to real time mid-day: each person drops into whatever the household usually does at this hour (first task only, then the normal day carries on).
+// A slot with under half an hour left is skipped for the next one. Each slot is [from, to, pool]; 'cook'/'eat' start the shared meal
+const SLOTS = () => [[6.5, 8.5, ['freshen', 'coffee']], [8.5, 10.75, ['curl', 'lift', 'jog', 'water_', 'playcats', 'fetch']], [10.75, 12, 'cook:lunch'], [12, 13, 'eat:lunch'],
+  [13, 18, ['paint', 'crochet', 'draw', 'sew', 'knit', 'bake', 'read', 'games', 'laptop', 'sunread', 'browse', 'patio1', 'bench1', 'tennis1']], [18, 19, 'cook:dinner'], [19, 20, 'eat:dinner'], [20, 22, ['tv1', 'tv2', 'read', 'games', 'tea', 'paint', 'knit']]];
+const dropIn = () => {
+  const slot = SLOTS().find(([a, b]) => hour >= a && b - Math.max(hour, a) >= .5 && hour < b) || SLOTS().find(([a]) => a > hour); if (!slot) return;
+  const awake = people.filter(p => !bedtime(p)); if (!awake.length) return;
+  const reset = p => { if (p.cmd) endCommand(p); interrupt(p); p.round = null; p.after = p.want = p.coatWant = null; };
+  if (typeof slot[2] === 'string') { const [kind, name] = slot[2].split(':'), m = MEALS.find(x => x[1] === name); awake.forEach(reset); house.meal = null; return startMeal(m, kind === 'eat'); }
+  for (const p of awake) {
+    const keys = slot[2].map(k => k === 'water_' ? 'water_' + p.id : k).filter(k => SPOTS[k] && free(k, p) && !(/^(fetch|patio|bench|tennis)/.test(k) && raining) && !(k === 'jog' && p.id !== 'izzy') && !(/^tennis/.test(k) && p.id !== 'nik') && !(k === 'playcats' && !cats.some(wandReady)));
+    if (!keys.length) continue; const k = pick(keys); reset(p);
+    const t = (p.daily || []).find(t => !t.done && t.keys.includes(k)); if (t) t.done = true; if (k === 'coffee') p.hadCoffee = true;   // counts as today's
+    goTo(p, k, SPOTS);
+  }
+};
+onRealSync(dropIn);   // and on a real-time load, once everyone is placed (below)
+
 // initial state
 // start asleep in bed if the page opens at night, otherwise painting and on the laptop
 people.forEach((p, i) => {
@@ -319,6 +340,7 @@ people.forEach((p, i) => {
 Object.assign(cats[1], { target: 'catbed' }); taken.catbed = cats[1]; startCatAct(cats[1]);
 chooseCat(cats[0]);
 bowls.forEach(b => b.visible = false);
+if (speed < 1 && !Q.has('do')) dropIn();
 
 // ---------------------------------------------------------------- per-frame updates
 export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: the pace things move at
@@ -327,7 +349,7 @@ export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: t
   else if (p.mode === 'act') {
     p.timer -= gdt;
     if (p.timer < p.dur / 2) { if (p.want && p.spot.startsWith('closet')) setWear(p, p.want); if (p.coatWant != null && p.spot.startsWith('door')) p.coat = p.coatWant; }   // clothes swap halfway through
-    const hm = house.meal, sp = SPOTS[p.spot], eating = p.spot === 'eat1' || p.spot === 'eat2';
+    const hm = house.meal, sp = SPOTS[p.spot], eating = ['eat1', 'eat2', 'eattv1', 'eattv2'].includes(p.spot);
     if (sp.pose === 'lie' && !bedtime(p) && !p.cmd && !napping(p)) p.timer = 0;
     if (bedtime(p) && sp.pose !== 'lie' && !p.cmd) cut(p, 2);
     if (hm && hm.stage === 'cook' && p === hm.cook && p.spot !== 'cook' && p.spot !== 'coffee') cut(p, 1.5);
@@ -362,7 +384,7 @@ export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: t
     if (p.spot === 'paint' && Math.random() < dt * 1.2) paintStroke();
     if (p.timer <= 0) {
       if (hm && p.spot === 'cook' && hm.stage === 'cook') { hm.stage = 'eat'; people.forEach(q => { if (!hm.ate.has(q)) redirect(q); }); }
-      if (eating) { bowls[p.spot === 'eat1' ? 0 : 1].visible = false; if (hm) { hm.ate.add(p); if (people.every(q => hm.ate.has(q) || bedtime(q))) house.meal = null; } }
+      if (eating) { if (p.spot.startsWith('eat') && !p.spot.startsWith('eattv')) bowls[p.spot === 'eat1' ? 0 : 1].visible = false; if (hm) { hm.ate.add(p); if (people.every(q => hm.ate.has(q) || bedtime(q))) house.meal = null; } }
       choosePerson(p);
     }
   } else choosePerson(p);

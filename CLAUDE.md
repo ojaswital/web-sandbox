@@ -17,7 +17,7 @@ The only way to test is to load the page. These query params get you to a specif
 | Param | Effect |
 |---|---|
 | `season=spring\|summer\|fall\|winter`, `weather=auto\|clear\|rain` | override the saved season/weather |
-| `hour=18.5`, `day=0..6` (0 = Monday), `speed=5` | start time, weekday, sim speed |
+| `hour=18.5`, `day=0..6` (0 = Monday), `speed=5` | start time, weekday, sim speed. With no `speed` the page starts in real time at the local clock; `speed=1` etc. start at 6:30 am |
 | `do=<SPOTS key>` | send the first person straight to that activity |
 | `movie`, `together`, `clean` | force movie night, cooking together, cleaning day |
 | `zoom=`, `x=`, `z=` | starting camera view |
@@ -63,7 +63,7 @@ Meshes that are invisible at freeze time are skipped. Lights, sprites and Instan
 
 ## Recent additions
 
-- **Clock vs motion** (`clock.js`): `advanceClock` returns `sdt`, in-game minutes (timers, durations, activity lengths). `mdt`/`mT` are the pace things *move* at, never slower than 1x, so in real-time mode (`?speed=real`, the last step of the speed button; 1 game minute per real minute) people still walk at a natural pace. Sim code takes the game delta for timers (`gdt`) and uses `mdt` for movement and animation.
+- **Clock vs motion** (`clock.js`): `advanceClock` returns `sdt`, in-game minutes (timers, durations, activity lengths). `mdt`/`mT` are the pace things *move* at, never slower than 1x, so in real-time mode (`?speed=real`, the default and first step of the speed button; 1 game minute per real minute) people still walk at a natural pace. Sim code takes the game delta for timers (`gdt`) and uses `mdt` for movement and animation.
 - **Daily routines** (`sim.js`, `planDaily`): each person gets once-a-day tasks with time windows (morning workout; Oj also jogs before or after the gym; Suj plays tennis every dry day and Oj joins on some days; pet time; a craft). `dailyDue` picks the first due task before the random mood choices. `robot.js` is the robot vacuum/mop: docks by the living room's south wall and tours the open floor once a day from 11:00.
 
 - `carpets.js`: shared bedroom/primary carpet and rug palettes (`SETS`). The gym (`M`, x -4..2, z 2.9..4.3) is south of the study and built at the end of `wing.js`. The tennis court (`N`, `court.js`, `COURT` in `layout.js`) sits in the garden's north-east corner and is reached through the `Y-N` door in `nav.js`; use `outdoors(room)` for 'is outside' checks (`Y` or `N`). The patio and outside seating are in the north-west corner; the front door is in the west wall and the yard fence has a gate opposite it.
@@ -77,3 +77,5 @@ This repo is a squashed, detached copy of the earlier private `cozy-house-ol` (o
 - **Daily extras** (`planDaily`): afternoon nap around 2 pm (Oj ~30% of days, Suj 5%), and every third day (`dayIdx % 3 === 0`, or `?water`) the watering round: `watering.js` finds every tagged plant (`plant()` sets `userData.plantKind`) before freezing; Oj waters the house, Suj the plant room, one stop per cluster (`water_izzy`/`water_nik` spots are re-aimed per stop in `prepRound`).
 - **Season/weather**: the season starts from the calendar month (Dec-Feb winter, Mar-May spring, Jun-Sep summer, else fall; `?season=` overrides, nothing is saved). The clock always starts at 6:30 am; real time is only used after choosing the real-time speed, where `walkPace()` speeds up walking. A wet spell is rain, or snow in winter.
 - **Walking vs the clock** (`clock.js`): walking is real walking, 2.5 mph (`WALK_MS`), sped up by the clock's own factor, so a 45 m walk costs ~40 game seconds at any speed (67 m per real second at 1x, 134 at 2x, ... and plain 1.12 m/s in real time). Movement runs at `mdt`; `walkPace()` is the ratio to the .75 m/s the walkers' own speeds are written for. Strolls and jogs are activities with set lengths and keep their own pace (`strollPace()`). Walking used to be .75 m per game minute, which made a walk across the house cost an hour and the routine drift (lunch at 4 pm). Meal calls (`redirect`) also stop walkers heading elsewhere.
+
+- **Real-time timetable** (`sim.js`, `SLOTS`/`dropIn`): on a real-time load or when switching into real time, each person drops into the slot for the current hour (first task only; slots with under 30 min left are skipped). Lunch is at the table or on the sofa (`eattv1/2`), picked at random. Clothes changes take at most 2 real minutes in real time.

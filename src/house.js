@@ -476,7 +476,7 @@ export function animateHouse({ T, simT, camAz, lit, lamp, using, brewing, baking
   coffeeLight.material.emissiveIntensity = brewing ? 2 : 0; coffeeCup.visible = brewing;
   coffeeSteam.forEach(s => { s.visible = brewing; const pr = (T * .5 + s.userData.o) % 1; s.position.set(4.2 - Math.sin(T * 2 + s.userData.o * 7) * .02, 1.07 + pr * .3, 3.9); s.material.opacity = .5 * (1 - pr); });
   // screens: TV shows a game, a match or a film; laptop and computer light up when used
-  const tvOn = ['tv1', 'tv2', 'games', 'football'].some(using);
+  const tvOn = ['tv1', 'tv2', 'games', 'football', 'eattv1', 'eattv2'].some(using);
   tvMat.color.set(tvOn ? '#ffffff' : '#111111'); tvLight.intensity = tvOn ? .9 + Math.sin(T * 2.3) * .25 : 0;
   if (tvOn) (using('games') ? drawGame : using('football') ? drawFootball : drawTV)(T);
   laptopMat.color.set(using('laptop') ? '#ffffff' : '#222222'); monitorMat.color.set(using('computer') ? '#ffffff' : '#222222');
