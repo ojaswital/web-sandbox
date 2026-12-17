@@ -36,5 +36,5 @@ export function updateDay() {
   shades.forEach(m => m.emissiveIntensity = lampLevel * .9);
   postMat.emissiveIntensity = lampLevel * 1.5; lantern.material.emissiveIntensity = lampLevel * 2;
   const hh = Math.floor(hour), mm = Math.floor((hour % 1) * 60);
-  document.getElementById('clock').textContent = `${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'} · ${DAYS[dayIdx % 7]} · ${SEASONS[season].name}${raining ? ' · 🌧️ rainy' : ''} · ${night() ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`;
+  document.getElementById('clock').textContent = `${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'} · ${DAYS[dayIdx % 7]} · ${SEASONS[season].name}${raining ? (season === WINTER ? ' · 🌨️ snowy' : ' · 🌧️ rainy') : ''} · ${night() ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`;
 }

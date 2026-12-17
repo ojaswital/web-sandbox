@@ -347,13 +347,13 @@ B(.4, .55, .4, darkWood, 1.0, .275, 2.55); B(.25, .02, .18, M('#efe2c8'), 1.0, .
 ['#c9512c', '#3f6a6a', '#f0a640', '#7d8a58'].forEach((c, i) => C(.02, .02, .01, 8, c, .93 + (i % 2) * .1, .58, 2.5 + Math.floor(i / 2) * .08));
 
 // crochet corner: a soft armchair facing into the room, yarn basket and a granny-square throw
-const cro = group(4.1, 0, .05, Math.PI / 4);   // by the north window
+const cro = group(3.5, 0, 4.3, Math.PI);   // beside the study's south window, facing into the room (studio coords: the world position is x .5, z 3.7)
 soft(.68, .26, .68, .07, fabric('#c98a8a'), 0, .13, 0, cro); soft(.54, .16, .56, .08, fabric('#d9a0a0'), 0, .34, .04, cro);
 soft(.7, .88, .2, .1, fabric('#c98a8a'), 0, .44, -.29, cro); soft(.16, .56, .68, .08, fabric('#c98a8a'), -.33, .28, 0, cro); soft(.16, .56, .68, .08, fabric('#c98a8a'), .33, .28, 0, cro);
 const granny = canvasTex(64, 64, g => { const cs = ['#efe2c8', '#c9763f', '#7d9a8a', '#e6c48a', '#b5543f']; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let r = 0; r < 3; r++) { g.fillStyle = cs[(i + j + r) % 5]; g.fillRect(i * 16 + r * 2.5, j * 16 + r * 2.5, 16 - r * 5, 16 - r * 5); } });
 granny.magFilter = THREE.NearestFilter;
 soft(.5, .03, .55, .015, M('#ffffff', { map: granny, flatShading: false }), .05, .62, -.2, cro).rotation.x = .9;
-C(.18, .15, .2, 14, '#b98a5e', 3.45, .1, -.1);   // yarn basket beside the chair
+C(.18, .15, .2, 14, '#b98a5e', 4.1, .1, 4.1);   // yarn basket beside the chair
 [['#c96a68', 3.4, -.14], ['#7d9a8a', 3.51, -.1], ['#e6c48a', 3.43, -.02], ['#8fa8d0', 3.5, .01]].forEach(([c, x, z]) => Sph(.06, fabric(c), x, .22, z, scene, 12));
 Sph(.055, fabric('#b5543f'), 3.8, .055, .22, scene, 12);   // a ball that rolled away
 // yarn rack against the north wall: three shelves of coloured balls, a pot of crochet hooks, a pattern book

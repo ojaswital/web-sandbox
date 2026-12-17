@@ -53,8 +53,8 @@ function makeAudio() {
     if (season === SPRING && day && Math.random() < .035) chirp(ctx.currentTime + rand(.1, 1));
     crackleGain.gain.setTargetAtTime(fireLit(hour) ? .25 : 0, ctx.currentTime, 1.5);
     cricketGain.gain.setTargetAtTime(season === SUMMER && night && !raining ? .035 : 0, ctx.currentTime, 2);
-    rainGain.gain.setTargetAtTime(raining ? .45 : 0, ctx.currentTime, 4);
-    if (raining && Math.random() < .004) thunder(ctx.currentTime + rand(.2, 1.5));
+    rainGain.gain.setTargetAtTime(raining && season !== WINTER ? .45 : 0, ctx.currentTime, 4);   // snow falls quietly
+    if (raining && season !== WINTER && Math.random() < .004) thunder(ctx.currentTime + rand(.2, 1.5));
   }, 300);
   // fire crackle loop
   const cl = ctx.sampleRate * 6, cb = ctx.createBuffer(1, cl, ctx.sampleRate), cd = cb.getChannelData(0);

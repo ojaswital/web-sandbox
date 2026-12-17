@@ -1,4 +1,4 @@
-import { SEASONS, WEATHER, onSeason, onWeather, setSeason, setWeather, weather } from './season.js';
+import { RAIN, SEASONS, WEATHER, WINTER, onSeason, onWeather, season, setSeason, setWeather, weather } from './season.js';
 import { camTarget, camera, rotateView, zoomBy } from './scene.js';
 import { CAT_ICON, CAT_LABEL, DOG_ICON, DOG_LABEL, SPOTS } from './activities.js';
 import { ROOM_NAME, roomOf } from './nav.js';
@@ -80,7 +80,9 @@ onSeason(s => {
 const weatherEl = document.getElementById('weather');
 weatherEl.innerHTML = Object.entries(WEATHER).map(([k, v]) => `<button data-w="${k}" title="${v.name}">${v.icon}<span class="txt"> ${v.name}</span></button>`).join('');
 weatherEl.querySelectorAll('button').forEach(b => b.onclick = () => setWeather(b.dataset.w));
-onWeather(() => weatherEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === weather)));
+const rainBtn = weatherEl.querySelector('[data-w="rain"]');
+const showWeather = () => { weatherEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === weather)); const snow = season === WINTER; rainBtn.innerHTML = `${snow ? '🌨️' : WEATHER[RAIN].icon}<span class="txt"> ${snow ? 'Snow' : WEATHER[RAIN].name}</span>`; rainBtn.title = snow ? 'Snow' : 'Rain'; };   // in winter the wet weather is snow
+onWeather(showWeather); onSeason(showWeather);
 
 // ---------------------------------------------------------------- household panel text (called every frame, touches the DOM only on change)
 let lastStatus = '';

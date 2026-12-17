@@ -252,7 +252,7 @@ const puddles = group(0, 0, 0);
   p.rotation.x = -Math.PI / 2; p.scale.y = rand(.5, .8); p.castShadow = false;
 });
 puddles.visible = false;
-onWeather(() => { rain.visible = puddles.visible = raining; snowflakes.visible = season === WINTER && !raining; });
+onWeather(() => { rain.visible = puddles.visible = raining && season !== WINTER; snowflakes.visible = raining && season === WINTER; });   // a wet spell is rain, or snow in winter
 
 // ---- seasons outdoors
 const PAL = { [SPRING]: { blossom: ['#e9a3b8', '#f2bfcd', '#fbe0e8'], green: ['#6aa84f', '#86c060', '#a6d67a'] }, [SUMMER]: ['#3f7a34', '#4f8f3f', '#62a24c'] };
@@ -264,7 +264,7 @@ onSeason(s => {
     t.canopy.forEach(m => m.visible = s !== WINTER);
   }
   for (const t of trees) { t.snow.forEach(m => m.visible = s === WINTER); t.twigs.visible = !t.decid || s === WINTER; }
-  snowflakes.visible = s === WINTER && !raining;
+  snowflakes.visible = s === WINTER && raining; rain.visible = puddles.visible = raining && s !== WINTER;
   Object.entries(decor).forEach(([k, g]) => g.visible = k === s);
   leafPile.visible = s === FALL;
   // fallen leaves: petals under trees in spring, leaves in fall, nothing in summer/winter

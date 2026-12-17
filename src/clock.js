@@ -11,6 +11,7 @@ export function advanceClock(dt) {   // 1 in-game minute = 1 second at 1x; retur
   if (hour >= 24) { hour -= 24; dayIdx++; dayListeners.forEach(fn => fn()); }
   return sdt;
 }
+export const walkPace = () => speed < 1 ? 1.7 : 1;   // in real time everyone walks at a natural pace (~1.3 m/s) instead of the sped-up-world .75
 export const speedLabel = () => speed < 1 ? 'Real time' : speed + '×';
 export function cycleSpeed() { const steps = [1, 2, 5, 20, REAL]; speed = steps[(steps.indexOf(speed) + 1) % steps.length]; if (speed === REAL) syncReal(); return speed; }
 function syncReal() {   // switching to real time: jump to the visitor's actual time of day and weekday, and re-plan the day

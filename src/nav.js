@@ -1,5 +1,6 @@
 import { lerpAngle } from './helpers.js';
-import { speed } from './clock.js';
+import { walkPace } from './clock.js';
+import { routeLeg } from './navgrid.js';
 import { BATH_X, BATH_Z, BED2_X, BED3_X, CAT_X, CLOSET_Z, KITCHEN_X, PANTRY_X, PRIMARY_X, ROW1_Z, ROW2_Z, inConservatory, inCourt, nearHouse } from './layout.js';
 
 // Getting around the house: which room a point is in, the doors between rooms, and walking a path.
@@ -7,7 +8,7 @@ import { BATH_X, BATH_Z, BED2_X, BED3_X, CAT_X, CLOSET_Z, KITCHEN_X, PANTRY_X, P
 export const ORDER = ['B', 'L', 'C', 'K', 'G', 'S', 'E'];   // rooms the cats wander through (not the baths, closet, gym, pantry or glass house)
 export const outdoors = r => r === 'Y' || r === 'N';
 // each door lists a point just inside each of the two rooms it joins
-const DOORS = {
+export const DOORS = {
   'C-L': { C: [-5.3, -6.3], L: [-5.3, -5.1] }, 'B-L': { B: [-3.6, -6.3], L: [-3.6, -5.1] }, 'G-L': { G: [3.0, -6.3], L: [3.0, -5.1] },
   'G-W': { G: [2.7, -9.4], W: [1.4, -9.4] }, 'G-X': { G: [2.7, -7.1], X: [1.4, -7.1] },
   'L-T': { L: [-6.8, -4.3], T: [-6.8, -3.1] }, 'L-E': { L: [-4.5, -1.8], E: [-4.5, -.6] }, 'L-S': { L: [-2.4, -1.8], S: [-2.4, -.6] }, 'L-K': { L: [2.9, -1.8], K: [2.9, -.6] },
@@ -51,7 +52,12 @@ function around(a, b) {
 export function buildPath(a, tx, tz, via = [], fromVia = []) {
   const pts = buildPathRaw(a, tx, tz, via, fromVia), out = []; let prev = [a.x, a.z];
   for (const p of pts) { if (outdoors(roomOf(prev[0], prev[1])) && outdoors(roomOf(p[0], p[1]))) out.push(...around(prev, p)); out.push(p); prev = p; }
-  return out;
+  return bendAround(a.x, a.z, out);
+}
+export function bendAround(x, z, pts) {   // route each leg round furniture and walls (navgrid.js)
+  const res = []; let prev = [x, z];
+  for (const p of pts) { res.push(...routeLeg(prev[0], prev[1], p[0], p[1])); prev = p; }
+  return res;
 }
 function buildPathRaw(a, tx, tz, via = [], fromVia = []) {
   const r0 = roomOf(a.x, a.z), r1 = roomOf(tx, tz), pts = [];
@@ -66,9 +72,9 @@ function buildPathRaw(a, tx, tz, via = [], fromVia = []) {
 export function stepPath(a, dt, speed) {
   const [tx, tz] = a.path[0], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
   if (d < .04) { a.path.shift(); return a.path.length === 0; }
-  const s = Math.min(d, speed * dt); a.x += dx / d * s; a.z += dz / d * s;
+  const s = Math.min(d, speed * dt * walkPace()); a.x += dx / d * s; a.z += dz / d * s;
   a.heading = lerpAngle(a.heading, Math.atan2(dx, dz), Math.min(1, dt * 8));
-  a.walkPhase += dt * speed * 11;
+  a.walkPhase += dt * speed * walkPace() * 11;
   return false;
 }
 export const ROOM_NAME = { B: 'bedroom 2', C: 'cat and dog room', G: 'primary bedroom', W: 'walk-in closet', X: 'ensuite', L: 'living room', T: 'bathroom', E: 'bedroom 3', S: 'study', K: 'kitchen', U: 'pantry', P: 'glass house', N: 'tennis court', Y: 'garden' };

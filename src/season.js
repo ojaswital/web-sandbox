@@ -9,17 +9,16 @@ export const SEASONS = {
   [FALL]: { name: 'Fall', icon: '🍂' },
   [WINTER]: { name: 'Winter', icon: '❄️' },
 };
-const saved = (() => { try { return localStorage.getItem('cozy-season'); } catch { return null; } })();
+// every load starts in the season the calendar is in (Dec-Feb winter, Mar-May spring, Jun-Sep summer, Oct-Nov fall); ?season= or the season buttons override it for the visit
+const month = new Date().getMonth(), calendarSeason = month === 11 || month < 2 ? WINTER : month < 5 ? SPRING : month < 9 ? SUMMER : FALL;
 const asked = new URLSearchParams(location.search).get('season');
-export let season = [asked, saved].find(s => s && s in SEASONS) || FALL;
+export let season = asked && asked in SEASONS ? asked : calendarSeason;
 
 const listeners = [];
 export function onSeason(fn) { listeners.push(fn); fn(season); }
 export function setSeason(s) {
   if (!(s in SEASONS) || s === season) return;
   season = s;
-  if (weather === AUTO && s === WINTER) setRain(false);   // winter snows instead
-  try { localStorage.setItem('cozy-season', s); } catch {}
   listeners.forEach(fn => fn(s));
 }
 
@@ -45,7 +44,7 @@ export function setWeather(w) {
   if (w !== AUTO) setRain(w === RAIN);
   weatherListeners.forEach(fn => fn());
 }
-const RAIN_CHANCE = { [SPRING]: .12, [SUMMER]: .06, [FALL]: .12, [WINTER]: 0 };   // chance per in-game hour on Auto
+const RAIN_CHANCE = { [SPRING]: .12, [SUMMER]: .06, [FALL]: .12, [WINTER]: .08 };   // chance per in-game hour on Auto: spells of rain now and then (in winter 'rain' means snow))
 let spellUntil = 0, nextCheck = 0;
 export function updateWeather(simT) {
   if (weather !== AUTO || simT < nextCheck) return;

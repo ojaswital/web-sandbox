@@ -74,7 +74,7 @@ function leaf(kind, parent, x, y, z, yaw, tilt, s = 1) {
 
 // ---------------------------------------------------------------- plants
 export function plant(kind, x, z, s = 1, parent = scene, y = 0) {
-  const g = group(x, y, z, rand(0, 6), parent); g.scale.setScalar(s);
+  const g = group(x, y, z, rand(0, 6), parent); g.scale.setScalar(s); g.userData.plantKind = kind;   // tagged so the watering round (watering.js) can find every plant
   const pot = pick([terracotta, creamPot, sagePot]);
   if (kind === 'monstera') {
     C(.2, .15, .32, 18, pot, 0, .16, 0, g);

@@ -8,7 +8,10 @@ import { dogs, updateDog, updateDogPlay } from './dogs.js';
 import { cats, people, updateCat, updateMeals, updateMovieNight, updatePerson, updatePlay } from './sim.js';
 import { updateBubble } from './bubbles.js';
 import { lampLevel, updateDay } from './daycycle.js';
-import { fireLit, updateWeather } from './season.js';
+import { fireLit, onSeason, updateWeather } from './season.js';
+import { buildGrid } from './navgrid.js';
+import { DOORS, bendAround } from './nav.js';
+import { collectPlants } from './watering.js';
 import { updateStatus } from './ui.js';
 import { Q } from './clock.js';
 import { freezeStatic } from './freeze.js';
@@ -50,7 +53,10 @@ function frame() {
   requestAnimationFrame(frame);
 }
 applyTheme(scene, new URLSearchParams(location.search).get('palette') ?? 'boho');   // decor palette (boho by default; ?palette=original, japandi or moody), before merging
+collectPlants(scene);   // find every plant for the watering round before the meshes are merged
 const frozen = freezeStatic(scene);   // merge everything that never moves
+onSeason(() => buildGrid(scene, DOORS));   // walkers avoid furniture and walls: map what blocks, and again whenever the seasonal decor swaps
+[...people, ...cats, ...dogs].forEach(a => { if (a.mode === 'walk' && a.path.length) a.path = bendAround(a.x, a.z, a.path); });   // paths made during startup, before the map existed
 if (phone) lights.slice(3).forEach(l => l.visible = false);   // phones: keep the main lamps, skip the extra lamp lights (each light costs every pixel)
-if (Q.has('debug')) { window.cozy = { renderer, scene }; console.log('static meshes merged:', frozen); }   // ?debug: inspect from the console, e.g. cozy.renderer.info
+if (Q.has('debug')) { window.cozy = { renderer, scene, people, cats, dogs, buildGrid }; console.log('static meshes merged:', frozen); }   // ?debug: inspect from the console, e.g. cozy.renderer.info
 frame();

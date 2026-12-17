@@ -21,7 +21,7 @@ export const SPOTS = {
   eat1:   { x: 6.05, z: 2.45, h: -Math.PI / 2, pose: 'sit', anim: 'eat', icon: '🥣', label: 'eating together', via: [[6.05, 1.9]] },
   eat2:   { x: 4.75, z: 2.45, h: Math.PI / 2, pose: 'sit', anim: 'eat', icon: '🥣', label: 'eating together' },
   paint:  { x: -1.25, z: 1.2, h: -Math.PI / 2, pose: 'stand', anim: 'brush', icon: '🎨', label: 'painting' },
-  crochet: { x: 1.13, z: -.52, h: Math.PI / 4, pose: 'sit', anim: 'crochet', icon: '🧶', label: 'crocheting a blanket' },
+  crochet: { x: .5, z: 3.7, h: Math.PI, pose: 'sit', anim: 'crochet', icon: '🧶', label: 'crocheting a blanket' },
   draw:   { x: .95, z: 2.15, h: Math.PI / 2, pose: 'sit', anim: 'draw', icon: '✏️', label: 'sketching', share: ['laptop'] },
   laptop: { x: .95, z: 2.15, h: Math.PI / 2, pose: 'sit', anim: 'type', icon: '💻', label: 'on the laptop', share: ['draw'] },
   computer: { x: .95, z: .5, h: Math.PI / 2, pose: 'sit', anim: 'type', icon: '🖥️', label: 'working on the computer' },
@@ -58,10 +58,12 @@ export const SPOTS = {
   guestnook: { x: 4.4, z: -6.5, h: 3 * Math.PI / 4, pose: 'sit', anim: 'read', icon: '📖', label: 'reading in the guest room' },
   lift:   { x: -2.6, z: 3.5, h: 0, pose: 'stand', anim: 'lift', icon: '🏋️', label: 'lifting on the smith machine' },
   curl:   { x: -.6, z: 3.6, h: -Math.PI / 2, pose: 'stand', anim: 'curl', icon: '💪', label: 'dumbbell curls' },
+  water_izzy: { x: 0, z: 0, h: 0, pose: 'stand', anim: 'water', icon: '🪴', label: 'watering the plants' },   // the plant-watering round: coordinates are set stop by stop (sim.js)
+  water_nik:  { x: 0, z: 0, h: 0, pose: 'stand', anim: 'water', icon: '🪴', label: 'watering the plants' },
   closet:  { x: .4, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // picking something from the walk-in closet's rail
   closet2: { x: 1.1, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // a second spot so both can change at once
-  tennis1: { x: 15.3, z: -16.4, h: Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
-  tennis2: { x: 19.7, z: -16.8, h: -Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
+  tennis1: { x: 12.6, z: -12.0, h: Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
+  tennis2: { x: 20.4, z: -12.6, h: -Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
   sew:    { x: -3.05, z: 1.4, h: -Math.PI / 2, pose: 'sit', anim: 'type', icon: '🪡', label: 'sewing' },
   fetch:  { x: .2, z: 7.0, h: 0, pose: 'stand', anim: 'throw', icon: '🎾', label: 'playing fetch with the dogs' },
   sunread: { x: 9.2, z: 2.35, h: Math.PI, pose: 'sit', anim: 'read', icon: '📖', label: 'reading in the plant room' },
