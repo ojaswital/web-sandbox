@@ -85,7 +85,7 @@ export function stepPath(a, dt, speed) {
   if (d < .04) { a.path.shift(); return a.path.length === 0; }
   const s = Math.min(d, speed * dt * walkPace()); a.x += dx / d * s; a.z += dz / d * s;
   a.heading = lerpAngle(a.heading, Math.atan2(dx, dz), Math.min(1, dt * 8));
-  a.walkPhase += dt * speed * walkPace() * 11;
+  a.walkPhase += Math.min(dt * speed * walkPace() * 11, .6);   // legs can't keep up with the speed-up: cap the stride rate
   return false;
 }
 export const ROOM_NAME = { B: 'bedroom 2', C: 'cat and dog room', G: 'primary bedroom', W: 'walk-in closet', X: 'ensuite', L: 'living room', T: 'bathroom', E: 'bedroom 3', S: 'study', K: 'kitchen', U: 'pantry', P: 'glass house', N: 'tennis court', Y: 'garden' };

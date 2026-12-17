@@ -11,7 +11,12 @@ export function advanceClock(dt) {   // 1 in-game minute = 1 second at 1x; retur
   if (hour >= 24) { hour -= 24; dayIdx++; dayListeners.forEach(fn => fn()); }
   return sdt;
 }
-export const walkPace = () => speed < 1 ? 1.7 : 1;   // in real time everyone walks at a natural pace (~1.3 m/s) instead of the sped-up-world .75
+// Walking is real walking, 2.5 mph (1.12 m/s of game time), sped up by the same factor as the clock: the clock runs 60x real time at 1x (one game minute per second),
+// so people cover 67 m per real second at 1x, 134 at 2x, 335 at 5x and 1340 at 20x; in real time (1 game minute per real minute) 1.12 m/s. A 45 m walk costs ~40 game seconds at any speed.
+// Movement runs at mdt (the clock's pace, never slower than 1x), hence the 60 below; walkers' own speeds in sim.js / dogs.js are written for .75 m/s, so this is the ratio to that.
+export const WALK_MS = 1.118, WALK_BASE = .75;   // 2.5 mph in m/s
+export const walkPace = () => (speed < 1 ? WALK_MS : WALK_MS * 60) / WALK_BASE;
+export const strollPace = () => speed < 1 ? WALK_MS / WALK_BASE : 1;   // a stroll is an activity with a set length, so it only gets the natural pace in real time
 export const speedLabel = () => speed < 1 ? 'Real time' : speed + '×';
 export function cycleSpeed() { const steps = [1, 2, 5, 20, REAL]; speed = steps[(steps.indexOf(speed) + 1) % steps.length]; if (speed === REAL) syncReal(); return speed; }
 function syncReal() {   // switching to real time: jump to the visitor's actual time of day and weekday, and re-plan the day

@@ -4,7 +4,7 @@ import { makeCat, makePerson } from './characters.js';
 import { FALL, GARDEN, SUMMER, WINTER, fireLit, onSeason, raining, season } from './season.js';
 import { growPile, resetPile } from './yard.js';
 import { keys } from './scene.js';
-import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, speed, walkPace, weekend } from './clock.js';
+import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, speed, strollPace, weekend } from './clock.js';
 import { ORDER, ROOM_NAME, buildPath, outdoors, roomOf, routeRooms, stepPath } from './nav.js';
 import { waterStops } from './watering.js';
 import { CAT_SPOTS, LAP, OPEN, PLAY, PLAY_SPOTS, SPOTS, TOGETHER, WAND_AT, WORKOUT, pathAt, updateBenchMood } from './activities.js';
@@ -17,7 +17,7 @@ const cut = (p, t) => { p.timer = Math.min(p.timer, Math.max(t, (p.startedAt ?? 
 const bedtime = p => hour >= p.bed || hour < p.wake;
 const napping = p => p.napUntil && hour < p.napUntil && !bedtime(p);   // lying down for an afternoon nap   // each person has their own bed/wake time
 // household routine: someone cooks at each mealtime, then both sit down and eat together
-const MEALS = [[12, 'lunch', '🥪'], [19, 'dinner', '🍲']];   // no breakfast: lunch around noon, dinner around 7
+const MEALS = [[11.7, 'lunch', '🥪'], [18.5, 'dinner', '🍲']];   // no breakfast. The call goes out a little early because walking to the kitchen and cooking take game time: they sit down to lunch around noon and dinner around 7
 const house = { meal: null, lastMeal: null };
 function startTV() { house.tv = { until: rand(21.6, 22.2) }; SPOTS.tv1.label = SPOTS.tv2.label = 'movie night together'; SPOTS.tv1.icon = SPOTS.tv2.icon = '🍿'; popcorn.visible = true; }
 function endTV() { house.tv = null; SPOTS.tv1.label = SPOTS.tv2.label = 'watching TV'; SPOTS.tv1.icon = SPOTS.tv2.icon = '📺'; popcorn.visible = false; }
@@ -34,12 +34,16 @@ export function updateMeals() {
   house.lastMeal = m[1];
   const awake = people.filter(p => !bedtime(p));
   if (!awake.length) return;
-  const cook = pick(awake), others = awake.filter(p => p !== cook);
+  const kd = p => Math.hypot(p.x - SPOTS.cook.x, p.z - SPOTS.cook.z), cook = awake.reduce((a, b) => kd(b) < kd(a) ? b : a), others = awake.filter(p => p !== cook);   // whoever is nearest the kitchen cooks
   const helper = others.length && (Q.has('together') || Math.random() < .5) ? others[0] : null;   // sometimes they cook together
   house.meal = { name: m[1], stage: 'cook', cook, helper, ate: new Set() };
   Object.assign(SPOTS.cook, { label: helper ? `cooking ${m[1]} together` : `cooking ${m[1]}`, icon: m[2] });
   SPOTS.prep.label = `chopping veggies for ${m[1]}`;
   SPOTS.eat1.label = SPOTS.eat2.label = `having ${m[1]} together`;
+  redirect(cook); if (helper) redirect(helper);
+}
+function redirect(p) {   // a meal call stops anyone walking off to something else (a long walk would ignore it for hours of game time)
+  if (p.mode === 'walk' && !p.cmd && !/^(cook|prep|eat)/.test(p.target || '')) { release(p); p.mode = 'idle'; p.spot = null; p.after = p.want = p.coatWant = null; }
 }
 export const people = [
   { id: 'izzy', name: 'Oj', rig: makePerson({ skin: '#c99a78', hair: '#2a1a14', tips: '#b5733a', style: 'long', bigSmile: true, noBow: true, earrings: true, necklace: true, jacket: '#b5543f', outfit: OUTFITS.izzy.fall[0] }), x: 0, z: 0 },
@@ -68,7 +72,9 @@ function mood(p) {   // each day everyone fancies different things
 // Things each person does once a day, whatever their mood: a morning workout on both the dumbbells and the smith machine (Oj also runs, before or after the gym), tennis for Suj (Oj joins on some days),
 // some time with the pets and something creative. Each has a window; the first one that is due is picked before the random choices below.
 const CREATIVE = { izzy: ['paint', 'crochet', 'draw', 'sew', 'knit', 'bake'], nik: ['draw', 'paint', 'bake', 'sew'] };   // Suj tries a craft too on his creative day
-const dailyDue = p => (p.daily || []).find(t => !t.done && hour >= t.from && hour < t.to && !(t.dry && raining) && (!t.ready || t.ready()) && t.keys.some(k => free(k, p)));
+const BLOCK = ['lift', 'curl', 'jog'];   // the morning workout block
+const dueBy = (p, t) => BLOCK.includes(t.keys[0]) && p.blockStarted ? Math.max(t.to, 11.6) : t.to;   // once the block has begun, the rest of it may still start a little later so nothing gets dropped
+const dailyDue = p => (p.daily || []).find(t => !t.done && hour >= t.from && hour < dueBy(p, t) && !(t.dry && raining) && (!t.ready || t.ready()) && t.keys.some(k => free(k, p)));
 function planDaily(p) {
   const gym = (p.id === 'izzy' ? ['curl', 'lift'] : ['lift', 'curl']).map(k => ({ keys: [k], from: p.wake, to: 10.8 })), daily = [{ keys: ['freshen'], from: p.wake, to: p.wake + 1.5 }, ...gym];   // freshen up first thing, then (straight after the coffee, still in pyjamas, so only one change of clothes) both gym sessions: dumbbells and the smith machine
   if (p.id === 'izzy') { const run = { keys: ['jog'], from: p.wake, to: 10.8 }; daily.splice(Math.random() < .5 ? 1 : 3, 0, run); }   // before or after the gym
@@ -89,7 +95,7 @@ function planDaily(p) {
 const planPets = () => { const [c, d] = Math.random() < .5 ? ['izzy', 'nik'] : ['nik', 'izzy']; house.pets = { cats: { who: c, morning: Math.random() < .5, at: rand(13, 18) }, dogs: { who: d, morning: Math.random() < .5, at: rand(13, 17) } }; };   // one plays with the cats, the other with the dogs, each at their own time
 const planTennis = () => { house.tennis = { t: rand(14, 16.5), oj: Math.random() < .4 }; };   // tennis time today, and whether Oj joins
 function planDay(p, i) {
-  p.round = null; p.nextLook = (((p.nextLook ?? -1) + 1 + Math.floor(Math.random() * 4)) % 5); p.look ??= p.nextLook;   // today's day outfit (worn from the first change into day clothes): any of the five except yesterday's
+  p.round = null; p.blockStarted = false; p.nextLook = (((p.nextLook ?? -1) + 1 + Math.floor(Math.random() * 4)) % 5); p.look ??= p.nextLook;   // today's day outfit (worn from the first change into day clothes): any of the five except yesterday's
   if (p.id === 'izzy') p.early = Math.random() < .15;   // now and then Oj is up before Suj
   Object.assign(p, { mood: mood(p), recent: [], wake: (p.id === 'nik' ? 6.8 : p.early ? 6.3 : 7.8) + rand(0, .4) + (weekend() ? 1.2 : 0), bed: p.id === 'nik' ? 22.3 + rand(0, .4) + (weekend() ? .3 : 0) : Math.min(23.9, 23.1 + rand(0, .6) + (weekend() ? .5 : 0)) });   // Suj heads to bed around 10:30 pm, Oj stays up later (about 11:30)
   planDaily(p);
@@ -112,7 +118,7 @@ function coatFor(p, key) {   // true / false: put on / take off; null: leave as 
   return room !== 'P' && p.coat ? false : null;   // the glass house is a garden room: keep the coat on there
 }
 function setWear(p, w) { p.wear = w; if (w === 'day') p.look = p.nextLook; }   // each day's outfit is put on when they change into day clothes
-const workoutPending = p => (p.daily || []).some(t => !t.done && ['lift', 'curl', 'jog'].includes(t.keys[0]) && hour < t.to);   // today's gym / run block not done yet
+const workoutPending = p => (p.daily || []).some(t => !t.done && BLOCK.includes(t.keys[0]) && hour < dueBy(p, t));   // today's gym / run block not done yet
 const wearFor = (p, key) => SPOTS[key].pose === 'lie' ? (bedtime(p) ? 'pj' : p.wear === 'workout' ? 'day' : p.wear) :   // naps happen in whatever they have on
    WORKOUT.has(key) ? 'workout' : p.wear === 'pj' && workoutPending(p) ? 'pj' : 'day';   // pyjamas from waking up until the morning workout; day clothes only after it
 function prepRound(a, key) {   // the watering round: aim the person's own water spot at their current stop (and make the round on the first call)
@@ -134,7 +140,7 @@ function goTo(a, key, table, speedMul = 1) {
       const r = routeRooms(a, SPOTS[key].x, SPOTS[key].z, SPOTS[key].via || [], []), back = r.some((x, i) => i && (r[i - 1] === 'Y' && x === 'P' || r[i - 1] === 'P' && x === 'Y')), set = back ? ['doorb', 'doorb2'] : ['door', 'door2'];
       a.after = key; a.coatWant = c; key = set.find(k => free(k, a)) || set[0]; SPOTS[key].label = c ? 'putting on shoes and a jacket' : 'taking off the jacket and shoes'; };
     if (doorTrip && !c) toDoor();   // coming in from outside: the front door is the first stop (jacket off), then the closet
-    else if (w !== a.wear) { a.after = key; a.want = w; key = ['closet', 'closet2'].find(k => free(k, a)) || 'closet'; SPOTS[key].label = `changing into ${w === 'pj' ? 'pyjamas' : w === 'workout' ? 'workout clothes' : 'day clothes'}`; }
+    else if (w !== a.wear && !house.meal) { a.after = key; a.want = w; key = ['closet', 'closet2'].find(k => free(k, a)) || 'closet'; SPOTS[key].label = `changing into ${w === 'pj' ? 'pyjamas' : w === 'workout' ? 'workout clothes' : 'day clothes'}`; }
     else if (doorTrip) toDoor();   // going out: change first, then shoes and jacket at the door on the way out
     else a.after = null;
   }
@@ -177,7 +183,7 @@ function choosePerson(p) {
   if (hour >= 9 && hour < 17.5) Object.assign(w, { rake: season === FALL ? 1.2 * g : 0, mums: season === WINTER ? 0 : .8 * g, stroll1: 1.2 * g });            // garden time on nice afternoons
   if (hour >= 9 && hour < 21) w.bench1 = w.bench2 = (partnerOnBench ? 6 : hour >= 17.5 ? 1.8 : 1) * g;          // incl. sunset + stargazing
   const partnerOnCourt = people.some(q => q !== p && q.mode === 'act' && /^tennis/.test(q.spot));
-  if (hour >= 9 && hour < 19) w.tennis1 = w.tennis2 = (partnerOnCourt ? 6 : .6) * g * (season === WINTER ? .3 : 1);   // a game when the other one is already out there
+  if (hour >= 14 && hour < 19) w.tennis1 = w.tennis2 = (partnerOnCourt ? 6 : .6) * g * (season === WINTER ? .3 : 1);   // a game when the other one is already out there
   const partnerOnPatio = people.some(q => q !== p && q.mode === 'act' && /^patio/.test(q.spot));
   if (hour >= 8 && hour < 20.5) w.patio1 = w.patio2 = (partnerOnPatio ? 6 : 1) * g;
   const c = house.cleanDay ? 4 : .35;                                                                            // cleaning, mostly on cleaning days
@@ -196,7 +202,8 @@ function startPersonAct(p) {
   p.napUntil = sp.pose === 'lie' && !bedtime(p) ? hour + rand(.9, 1.1) : null;   // an afternoon nap lasts about an hour
   if (sp.pose === 'lie') sp.label = p.napUntil ? 'taking an afternoon nap' : 'sleeping';
   p.recent = [p.target, ...(p.recent || [])].slice(0, 4);
-  const dueT = (p.daily || []).find(t => !t.done && t.keys.includes(p.target) && hour >= t.from && hour < t.to) || (p.daily || []).find(t => !t.done && t.keys.includes(p.target));   // prefer the session whose window it is (morning vs afternoon) if (dueT) dueT.done = true;
+  const dueT = (p.daily || []).find(t => !t.done && t.keys.includes(p.target) && hour >= t.from && hour < t.to) || (p.daily || []).find(t => !t.done && t.keys.includes(p.target));   // prefer the session whose window it is (morning vs afternoon)
+  if (dueT && BLOCK.includes(dueT.keys[0])) p.blockStarted = true; if (dueT) dueT.done = true;
   if (p.target === 'bake') SPOTS.bake.label = pick(['baking cookies', 'baking banana bread', 'baking an apple pie', 'baking cinnamon rolls']);
   if (sp.loop) { const L = sp.loop; p.loopA = L.path ? L.path.s0 : Math.PI / 2; p.timer = p.dur = L.laps * (L.path ? 2 * L.path.len : Math.PI * (L.rx + L.rz)) / L.speed; }
   if (p.target === 'stroll1' && p.cmd && p.cmd.together === 'walk') { const q = people.find(o => o !== p); p.waitFor = q; p.waitT = 60; }
@@ -344,14 +351,14 @@ export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: t
         else if ((p.waitT -= gdt) < 0 || house.walkInvite !== q && !(q.mode === 'walk' && q.target === 'stroll2')) p.waitFor = null;
       } else {
         const L = sp.loop;   // a small ellipse (sweeping, vacuuming) or an out-and-back garden route
-        if (L.path) { p.loopA += L.speed * dt * (sp.anim === 'stroll' ? walkPace() : 1); const at = pathAt(L.path, p.loopA); p.x = at.x; p.z = at.z; p.heading = at.h; }
+        if (L.path) { p.loopA += L.speed * dt * (sp.anim === 'stroll' ? strollPace() : 1); const at = pathAt(L.path, p.loopA); p.x = at.x; p.z = at.z; p.heading = at.h; }
         else { p.loopA += L.speed * dt / ((L.rx + L.rz) / 2); p.x = L.cx + L.rx * Math.cos(p.loopA); p.z = L.cz + L.rz * Math.sin(p.loopA); p.heading = Math.atan2(-L.rx * Math.sin(p.loopA), L.rz * Math.cos(p.loopA)); }
-        p.walkPhase += dt * L.speed * (sp.anim === 'stroll' ? walkPace() : 1) * (L.speed > 1 ? 7 : 11);
+        p.walkPhase += dt * L.speed * (sp.anim === 'stroll' ? strollPace() : 1) * (L.speed > 1 ? 7 : 11);
       }
     }
     if (p.spot === 'paint' && Math.random() < dt * 1.2) paintStroke();
     if (p.timer <= 0) {
-      if (hm && p.spot === 'cook' && hm.stage === 'cook') hm.stage = 'eat';
+      if (hm && p.spot === 'cook' && hm.stage === 'cook') { hm.stage = 'eat'; people.forEach(q => { if (!hm.ate.has(q)) redirect(q); }); }
       if (eating) { bowls[p.spot === 'eat1' ? 0 : 1].visible = false; if (hm) { hm.ate.add(p); if (people.every(q => hm.ate.has(q) || bedtime(q))) house.meal = null; } }
       choosePerson(p);
     }
