@@ -4,7 +4,7 @@ import { makeCat, makePerson } from './characters.js';
 import { FALL, GARDEN, SUMMER, WINTER, fireLit, onSeason, raining, season } from './season.js';
 import { growPile, resetPile } from './yard.js';
 import { keys } from './scene.js';
-import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, speed, strollPace, weekend } from './clock.js';
+import { Q, dayIdx, hour, mT, mdt, night, onNewDay, onRealSync, simT, speed, strollPace, weekend } from './clock.js';
 import { ORDER, ROOM_NAME, buildPath, outdoors, roomOf, routeRooms, stepPath } from './nav.js';
 import { waterStops } from './watering.js';
 import { CAT_SPOTS, LAP, OPEN, PLAY, PLAY_SPOTS, SPOTS, TOGETHER, WAND_AT, WORKOUT, pathAt, updateBenchMood } from './activities.js';
@@ -97,7 +97,7 @@ const planTennis = () => { house.tennis = { t: rand(14, 16.5), oj: Math.random()
 function planDay(p, i) {
   p.round = null; p.blockStarted = false; p.nextLook = (((p.nextLook ?? -1) + 1 + Math.floor(Math.random() * 4)) % 5); p.look ??= p.nextLook;   // today's day outfit (worn from the first change into day clothes): any of the five except yesterday's
   if (p.id === 'izzy') p.early = Math.random() < .15;   // now and then Oj is up before Suj
-  Object.assign(p, { mood: mood(p), recent: [], wake: (p.id === 'nik' ? 6.8 : p.early ? 6.3 : 7.8) + rand(0, .4) + (weekend() ? 1.2 : 0), bed: p.id === 'nik' ? 22.3 + rand(0, .4) + (weekend() ? .3 : 0) : Math.min(23.9, 23.1 + rand(0, .6) + (weekend() ? .5 : 0)) });   // Suj heads to bed around 10:30 pm, Oj stays up later (about 11:30)
+  Object.assign(p, { mood: mood(p), recent: [], wake: (p.id === 'nik' ? 6.8 : p.early ? 6.5 : 7.8) + rand(0, .4) + (weekend() ? 1.2 : 0), bed: p.id === 'nik' ? 22.3 + rand(0, .4) + (weekend() ? .3 : 0) : Math.min(23.9, 23.1 + rand(0, .6) + (weekend() ? .5 : 0)) });   // Suj heads to bed around 10:30 pm, Oj stays up later (about 11:30)
   planDaily(p);
 }
 function newDay() { planTennis(); planPets(); house.gardenDay = Math.random() < .5; house.cleanDay = dayIdx % 7 === 5 || Math.random() < .2; resetPile(); people.forEach(planDay); }
@@ -301,6 +301,9 @@ export function command(p, value, dur) {   // dur in in-game minutes (= sim seco
   }
   shooCats(value); interrupt(p); p.cmd = { key: value, until: simT + dur, dur }; goTo(p, value, SPOTS);
 }
+
+// switching to real time at night (or any time they should be in bed): stop what they're doing, change into pyjamas in the closet and go to sleep
+onRealSync(() => people.forEach(p => { if (bedtime(p) && !(p.mode === 'act' && SPOTS[p.spot].pose === 'lie')) { if (p.cmd) endCommand(p); interrupt(p); p.round = null; p.after = p.want = p.coatWant = null; } }));
 
 // initial state
 // start asleep in bed if the page opens at night, otherwise painting and on the laptop

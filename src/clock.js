@@ -19,8 +19,10 @@ export const walkPace = () => (speed < 1 ? WALK_MS : WALK_MS * 60) / WALK_BASE;
 export const strollPace = () => speed < 1 ? WALK_MS / WALK_BASE : 1;   // a stroll is an activity with a set length, so it only gets the natural pace in real time
 export const speedLabel = () => speed < 1 ? 'Real time' : speed + '×';
 export function cycleSpeed() { const steps = [1, 2, 5, 20, REAL]; speed = steps[(steps.indexOf(speed) + 1) % steps.length]; if (speed === REAL) syncReal(); return speed; }
+const syncListeners = [];
+export const onRealSync = fn => syncListeners.push(fn);   // runs after the clock jumps to the real time
 function syncReal() {   // switching to real time: jump to the visitor's actual time of day and weekday, and re-plan the day
-  const n = new Date(); hour = n.getHours() + n.getMinutes() / 60; dayIdx = (n.getDay() + 6) % 7; dayListeners.forEach(fn => fn());
+  const n = new Date(); hour = n.getHours() + n.getMinutes() / 60; dayIdx = (n.getDay() + 6) % 7; dayListeners.forEach(fn => fn()); syncListeners.forEach(fn => fn());
 }
 export const night = () => hour >= 22 || hour < 6.5;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
