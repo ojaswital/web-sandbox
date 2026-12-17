@@ -67,3 +67,7 @@ Meshes that are invisible at freeze time are skipped. Lights, sprites and Instan
 - **Daily routines** (`sim.js`, `planDaily`): each person gets once-a-day tasks with time windows (morning workout; Oj also jogs before or after the gym; Suj plays tennis every dry day and Oj joins on some days; pet time; a craft). `dailyDue` picks the first due task before the random mood choices. `robot.js` is the robot vacuum/mop: docks by the living room's south wall and tours the open floor once a day from 11:00.
 
 - `carpets.js`: shared bedroom/primary carpet and rug palettes (`SETS`). The gym (`M`, x -4..2, z 2.9..4.3) is south of the study and built at the end of `wing.js`. The tennis court (`N`, `court.js`, `COURT` in `layout.js`) sits in the garden's north-east corner and is reached through the `Y-N` door in `nav.js`; use `outdoors(room)` for 'is outside' checks (`Y` or `N`). The patio and outside seating are in the north-west corner; the front door is in the west wall and the yard fence has a gate opposite it.
+
+## History
+
+This repo is a squashed, detached copy of the earlier private `cozy-house-ol` (originally a fork of `isha-talegaonkar/cozy-house`). History starts at the initial commit; earlier work lives in that repo.
