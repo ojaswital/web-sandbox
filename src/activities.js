@@ -14,7 +14,7 @@ export function pathAt(P, s) {   // s runs 0..2 len: out and back; returns x, z 
 }
 export const SPOTS = {
   cook:   { x: 5.0, z: 3.35, h: 0, pose: 'stand', anim: 'stir', icon: '🍲', label: 'cooking soup' },
-  coffee: { x: 4.2, z: 3.35, h: 0, pose: 'stand', anim: 'coffee', icon: '☕', label: 'making morning coffee' },
+  coffee: { x: 4.2, z: 3.35, h: 0, pose: 'stand', anim: 'coffee', icon: '☕', label: 'having a morning drink' },
   prep:   { x: 5.95, z: 3.35, h: 0, pose: 'stand', anim: 'chop', icon: '🥕', label: 'chopping veggies', share: ['bake'] },
   bake:   { x: 5.95, z: 3.35, h: 0, pose: 'stand', anim: 'mix', icon: '🧁', label: 'baking cookies', share: ['prep'] },
   wash:   { x: 3.4, z: 3.35, h: 0, pose: 'stand', anim: 'wash', icon: '🫧', label: 'washing up' },
@@ -42,7 +42,7 @@ export const SPOTS = {
   mums:   { x: -3.7, z: 5.35, h: Math.PI, pose: 'stand', anim: 'water', icon: '🌼', label: 'watering the mums', via: [[-2.0, 5.7]] },
   stroll1: { x: 2.5, z: 7.3, h: Math.PI / 2, pose: 'stand', anim: 'stroll', icon: '🚶', label: 'going for a walk', loop: { path: route(0), speed: .8, laps: .5 } },
   stroll2: { x: 2.5, z: 7.7, h: Math.PI / 2, pose: 'stand', anim: 'stroll', icon: '🚶', label: 'going for a walk', loop: { path: route(.4), speed: .8, laps: .5 } },
-  jog:    { x: 2.5, z: 7.1, h: Math.PI / 2, pose: 'stand', anim: 'jog', icon: '🏃', label: 'going for a run', loop: { path: route(-.2), speed: 2.2, laps: .7 } },
+  jog:    { x: 2.5, z: 7.1, h: Math.PI / 2, pose: 'stand', anim: 'jog', icon: '🏃', label: 'going for a run', loop: { path: route(-.2), speed: 2.2, laps: .4 } },
   sweep:  { x: 5.4, z: 1.85, h: -Math.PI / 2, pose: 'stand', anim: 'sweep', icon: '🧹', label: 'sweeping the kitchen', loop: { cx: 5.4, cz: 2.45, rx: 1.1, rz: .6, speed: .35, laps: 2 } },
   vacuum: { x: -1.4, z: -4.05, h: 0, pose: 'stand', anim: 'vacuum', icon: '✨', label: 'vacuuming the living room', via: LIV, loop: { cx: -.95, cz: -4.05, rx: .45, rz: .45, speed: .25, laps: 3 } },
   dust:   { x: 1.25, z: -4.85, h: Math.PI, pose: 'stand', anim: 'dust', icon: '🪶', label: 'dusting the bookshelf', via: LIV },

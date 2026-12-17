@@ -41,7 +41,7 @@ function goTo(d, key) {
 }
 function chooseDog(d) {
   const other = dogs.find(o => o !== d), awake = people.filter(p => p.mode === 'act' && SPOTS[p.spot].pose !== 'lie' && !SPOTS[p.spot].loop);
-  const mealish = [[7.4, 9], [12.2, 14], [18.2, 20]].some(([a, b]) => hour >= a && hour < b), outside = !night() && !raining && hour >= 8 && hour < 20;
+  const mealish = [[7.4, 9], [12.2, 14], [19, 21]].some(([a, b]) => hour >= a && hour < b), outside = !night() && !raining && hour >= 8 && hour < 20;
   const fetcher = people.find(p => p.mode === 'act' && p.spot === 'fetch');   // somebody is throwing the ball: come and join in
   const w = { nap: night() ? 10 : 3, eat: mealish ? 6 : .5, wander: 2, follow: fetcher ? 14 : awake.length && !night() ? 4 : 0, sniff: outside ? 1.6 : 0, play: outside && !play && !busy(other) ? 2.2 : 0 };
   if (d.last) w[d.last === 'wander' ? 'wander' : d.last] = (w[d.last] || 0) * .15;
