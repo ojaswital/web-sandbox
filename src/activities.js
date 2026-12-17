@@ -58,6 +58,8 @@ export const SPOTS = {
   guestnook: { x: 4.4, z: -6.5, h: 3 * Math.PI / 4, pose: 'sit', anim: 'read', icon: '📖', label: 'reading in the guest room' },
   lift:   { x: -2.6, z: 3.5, h: 0, pose: 'stand', anim: 'lift', icon: '🏋️', label: 'lifting on the smith machine' },
   curl:   { x: -.6, z: 3.6, h: -Math.PI / 2, pose: 'stand', anim: 'curl', icon: '💪', label: 'dumbbell curls' },
+  closet:  { x: .4, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // picking something from the walk-in closet's rail
+  closet2: { x: 1.1, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // a second spot so both can change at once
   tennis1: { x: 15.3, z: -16.4, h: Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
   tennis2: { x: 19.7, z: -16.8, h: -Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
   sew:    { x: -3.05, z: 1.4, h: -Math.PI / 2, pose: 'sit', anim: 'type', icon: '🪡', label: 'sewing' },
@@ -65,6 +67,7 @@ export const SPOTS = {
   sunread: { x: 9.2, z: 2.35, h: Math.PI, pose: 'sit', anim: 'read', icon: '📖', label: 'reading in the plant room' },
   sunroom: { x: 12.05, z: 1.95, h: -Math.PI / 2, pose: 'sit', anim: 'tea', icon: '🌿', label: 'tea among the plants' },
 };
+export const WORKOUT = new Set(['jog', 'lift', 'curl', 'tennis1', 'tennis2']);   // activities done in workout clothes
 export const CAT_SPOTS = {
   catbed:  { x: -4.25, z: -4.1, y: .1, h: .8, act: 'nap', via: LIV },
   bedfoot: { x: -2.5, z: -8.2, y: .95, h: 0, act: 'nap' },

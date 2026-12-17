@@ -21,3 +21,8 @@ export const OUTFITS = {
     [WINTER]: { top: 'knit', color: '#3a3a42', rib: '#2f2f36', band: ['#cfc7b8', '#8a3a30'], collar: 'crew', pants: '#2a2a30', shoes: '#2a2420' },
   },
 };
+// workout clothes for the gym, runs and tennis: short sleeves and shorts when it's warm, long sleeves and leggings when it's cold
+const warm = s => s === SPRING || s === SUMMER;
+export const workoutOutfit = (id, season) => id === 'izzy'
+  ? { top: 'tee', color: '#e8738f', rib: '#f4f1ea', collar: 'crew', short: warm(season), shorts: warm(season), pants: '#2b2b33', shoes: '#f4f1ea' }
+  : { top: 'tee', color: '#3b6ea5', rib: '#2a4a73', collar: 'crew', short: warm(season), shorts: warm(season), pants: '#2a2a30', shoes: '#ece7dc' };
