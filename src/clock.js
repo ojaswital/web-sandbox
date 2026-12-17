@@ -7,7 +7,9 @@ export let simT = 0, mT = 0, mdt = 0, hour = +(Q.get('hour') ?? (!Q.has('speed')
 const dayListeners = [];
 export const onNewDay = fn => dayListeners.push(fn);   // runs at midnight, after the day counter moves on
 export function advanceClock(dt) {   // 1 in-game minute = 1 second at 1x; returns sim seconds elapsed
-  const sdt = dt * speed; simT += sdt; hour += sdt / 60; mdt = Math.max(sdt, dt); mT += mdt;
+  const sdt = dt * speed; simT += sdt; mdt = Math.max(sdt, dt); mT += mdt;
+  if (speed < 1 && !Q.has('hour')) { const n = new Date(), h = n.getHours() + n.getMinutes() / 60 + n.getSeconds() / 3600; if (h < hour - 12) { dayIdx++; dayListeners.forEach(fn => fn()); } hour = h; return sdt; }   // real time just reads the laptop's clock, so it can never drift or lag behind (a slow frame rate would otherwise)
+  hour += sdt / 60;
   if (hour >= 24) { hour -= 24; dayIdx++; dayListeners.forEach(fn => fn()); }
   return sdt;
 }
