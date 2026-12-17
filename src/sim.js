@@ -5,7 +5,7 @@ import { FALL, GARDEN, SUMMER, WINTER, fireLit, onSeason, raining, season } from
 import { growPile, resetPile } from './yard.js';
 import { keys } from './scene.js';
 import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, speed, walkPace, weekend } from './clock.js';
-import { ORDER, ROOM_NAME, buildPath, outdoors, roomOf, stepPath } from './nav.js';
+import { ORDER, ROOM_NAME, buildPath, outdoors, roomOf, routeRooms, stepPath } from './nav.js';
 import { waterStops } from './watering.js';
 import { CAT_SPOTS, LAP, OPEN, PLAY, PLAY_SPOTS, SPOTS, TOGETHER, WAND_AT, WORKOUT, pathAt, updateBenchMood } from './activities.js';
 import { OUTFITS, PJS, workoutOutfit } from './wardrobe.js';
@@ -42,8 +42,8 @@ export function updateMeals() {
   SPOTS.eat1.label = SPOTS.eat2.label = `having ${m[1]} together`;
 }
 export const people = [
-  { id: 'izzy', name: 'Oj', rig: makePerson({ skin: '#c99a78', hair: '#2a1a14', tips: '#b5733a', style: 'long', bigSmile: true, noBow: true, earrings: true, necklace: true, outfit: OUTFITS.izzy.fall }), x: 0, z: 0 },
-  { id: 'nik', name: 'Suj', rig: makePerson({ skin: '#8f5f40', hair: '#17110e', beard: '#17110e', style: 'short', bigSmile: true, outfit: OUTFITS.nik.fall }), x: 0, z: 0 },
+  { id: 'izzy', name: 'Oj', rig: makePerson({ skin: '#c99a78', hair: '#2a1a14', tips: '#b5733a', style: 'long', bigSmile: true, noBow: true, earrings: true, necklace: true, jacket: '#b5543f', outfit: OUTFITS.izzy.fall[0] }), x: 0, z: 0 },
+  { id: 'nik', name: 'Suj', rig: makePerson({ skin: '#8f5f40', hair: '#17110e', beard: '#17110e', style: 'short', bigSmile: true, jacket: '#3f5a4a', outfit: OUTFITS.nik.fall[0] }), x: 0, z: 0 },
 ];
 onSeason(() => people.forEach(p => p.outfitKey = null));   // re-dress on the next frame
 export const cats = [
@@ -85,7 +85,7 @@ function planDaily(p) {
 }
 const planTennis = () => { house.tennis = { t: rand(14, 16.5), oj: Math.random() < .4 }; };   // tennis time today, and whether Oj joins
 function planDay(p, i) {
-  p.round = null;
+  p.round = null; p.nextLook = (((p.nextLook ?? -1) + 1 + Math.floor(Math.random() * 4)) % 5); p.look ??= p.nextLook;   // today's day outfit (worn from the first change into day clothes): any of the five except yesterday's
   if (p.id === 'izzy') p.early = Math.random() < .15;   // now and then Oj is up before Suj
   Object.assign(p, { mood: mood(p), recent: [], wake: (p.id === 'nik' ? 6.8 : p.early ? 6.3 : 7.8) + rand(0, .4) + (weekend() ? 1.2 : 0), bed: p.id === 'nik' ? 22.3 + rand(0, .4) + (weekend() ? .3 : 0) : Math.min(23.9, 23.1 + rand(0, .6) + (weekend() ? .5 : 0)) });   // Suj heads to bed around 10:30 pm, Oj stays up later (about 11:30)
   planDaily(p);
@@ -100,8 +100,17 @@ const taken = {};
 const free = (k, a) => (!taken[k] || taken[k] === a) && !((SPOTS[k] && SPOTS[k].share) || []).some(o => taken[o] && taken[o] !== a);
 function release(a) { for (const k in taken) if (taken[k] === a) delete taken[k]; }
 // what someone should be wearing for an activity: pyjamas for bed (and while freshening up / having the first coffee), workout clothes to exercise, day clothes otherwise
+// outerwear: a jacket (and in winter a beanie and scarf) goes on at the front door before heading out when it's cool or wet, and comes off at the door when they come back in
+const coatNeeded = () => season === WINTER || season === FALL || raining;
+function coatFor(p, key) {   // true / false: put on / take off; null: leave as is
+  const room = roomOf(SPOTS[key].x, SPOTS[key].z);
+  if (outdoors(room)) return coatNeeded() ? true : null;
+  return room !== 'P' && p.coat ? false : null;   // the glass house is a garden room: keep the coat on there
+}
+function setWear(p, w) { p.wear = w; if (w === 'day') p.look = p.nextLook; }   // each day's outfit is put on when they change into day clothes
+const workoutPending = p => (p.daily || []).some(t => !t.done && ['lift', 'curl', 'jog'].includes(t.keys[0]) && hour < t.to);   // today's gym / run block not done yet
 const wearFor = (p, key) => SPOTS[key].pose === 'lie' ? (bedtime(p) ? 'pj' : p.wear === 'workout' ? 'day' : p.wear) :   // naps happen in whatever they have on
-   WORKOUT.has(key) ? 'workout' : (key === 'freshen' || key === 'coffee') && p.wear === 'pj' ? 'pj' : 'day';
+   WORKOUT.has(key) ? 'workout' : p.wear === 'pj' && workoutPending(p) ? 'pj' : 'day';   // pyjamas from waking up until the morning workout; day clothes only after it
 function prepRound(a, key) {   // the watering round: aim the person's own water spot at their current stop (and make the round on the first call)
   if (!a.round) {
     const mine = waterStops().filter(s => (a.id === 'izzy') === (s.room !== 'P')), left = [...mine]; let cx = a.x, cz = a.z; a.round = []; a.roundI = 0;
@@ -115,9 +124,14 @@ function prepRound(a, key) {   // the watering round: aim the person's own water
 }
 function goTo(a, key, table, speedMul = 1) {
   if (table === SPOTS && key.startsWith('water_') && !prepRound(a, key)) { a.round = null; const t = (a.daily || []).find(t => t.keys.includes(key)); if (t) t.done = true; return choosePerson(a); }   // nothing to water
-  if (table === SPOTS && a.wear && !key.startsWith('closet')) {   // every change of clothes happens in the walk-in closet
-    const w = wearFor(a, key);
-    if (w !== a.wear) { a.after = key; a.want = w; key = ['closet', 'closet2'].find(k => free(k, a)) || 'closet'; SPOTS[key].label = `changing into ${w === 'pj' ? 'pyjamas' : w === 'workout' ? 'workout clothes' : 'day clothes'}`; }
+  if (table === SPOTS && a.wear && !/^(closet|door)/.test(key)) {   // every change of clothes happens in the walk-in closet
+    const w = wearFor(a, key), c = coatFor(a, key), doorTrip = c !== null && c !== !!a.coat;
+    const toDoor = () => {   // the front door, or the glass house's back door when that is the way out (or in)
+      const r = routeRooms(a, SPOTS[key].x, SPOTS[key].z, SPOTS[key].via || [], []), back = r.some((x, i) => i && (r[i - 1] === 'Y' && x === 'P' || r[i - 1] === 'P' && x === 'Y')), set = back ? ['doorb', 'doorb2'] : ['door', 'door2'];
+      a.after = key; a.coatWant = c; key = set.find(k => free(k, a)) || set[0]; SPOTS[key].label = c ? 'putting on shoes and a jacket' : 'taking off the jacket and shoes'; };
+    if (doorTrip && !c) toDoor();   // coming in from outside: the front door is the first stop (jacket off), then the closet
+    else if (w !== a.wear) { a.after = key; a.want = w; key = ['closet', 'closet2'].find(k => free(k, a)) || 'closet'; SPOTS[key].label = `changing into ${w === 'pj' ? 'pyjamas' : w === 'workout' ? 'workout clothes' : 'day clothes'}`; }
+    else if (doorTrip) toDoor();   // going out: change first, then shoes and jacket at the door on the way out
     else a.after = null;
   }
   const sp = table[key], from = a.spot && table[a.spot] ? table[a.spot].via : (a.spot && SPOTS[a.spot] ? SPOTS[a.spot].via : []);
@@ -128,8 +142,8 @@ function goTo(a, key, table, speedMul = 1) {
 function weighted(w) { const keys = Object.keys(w).filter(k => w[k] > 0); let r = Math.random() * keys.reduce((s, k) => s + w[k], 0); for (const k of keys) if ((r -= w[k]) <= 0) return k; return keys[0]; }
 
 function choosePerson(p) {
-  if (p.spot && p.spot.startsWith('closet') && p.want) {   // changed: now off to what they were heading for
-    p.wear = p.want; p.want = null; const k = p.after; p.after = null;
+  if (p.spot && /^(closet|door)/.test(p.spot) && (p.want || p.coatWant != null)) {   // changed: now off to what they were heading for
+    if (p.want) setWear(p, p.want); if (p.coatWant != null) p.coat = p.coatWant; p.want = p.coatWant = null; const k = p.after; p.after = null;
     if (k && !bedtime(p) && free(k, p)) return goTo(p, k, SPOTS);
   }
   if (p.cmd) { if (simT < p.cmd.until) return goTo(p, p.cmd.key, SPOTS); endCommand(p); }   // the player asked for this
@@ -174,7 +188,7 @@ function choosePerson(p) {
 function startPersonAct(p) {
   const sp = SPOTS[p.target]; p.spot = p.target; p.last = p.target; p.mode = 'act';
   p.x = sp.x; p.z = sp.z; p.heading = sp.h; p.timer = sp.pose === 'lie' ? 9e9 : p.target === 'cook' || p.target === 'prep' || sp.anim === 'eat' ? rand(25, 35) : p.target === 'coffee' ? rand(18, 24) : p.target.startsWith('water_') ? rand(1.2, 1.7) : rand(45, 75); p.callT = 0; p.bubbleT = 0; p.dur = p.timer; p.startedAt = simT; if (p.target === 'coffee') p.hadCoffee = true;
-  if (p.target.startsWith('closet')) { p.timer = p.dur = rand(3, 4); p.startedAt = simT - MIN_ACT; return; }   // a quick change (not held for MIN_ACT)
+  if (/^(closet|door)/.test(p.target)) { p.timer = p.dur = p.target.startsWith('door') ? rand(1.5, 2.2) : rand(3, 4); p.startedAt = simT - MIN_ACT; return; }   // a quick change (not held for MIN_ACT)
   p.napUntil = sp.pose === 'lie' && !bedtime(p) ? hour + rand(.9, 1.1) : null;   // an afternoon nap lasts about an hour
   if (sp.pose === 'lie') sp.label = p.napUntil ? 'taking an afternoon nap' : 'sleeping';
   p.recent = [p.target, ...(p.recent || [])].slice(0, 4);
@@ -298,7 +312,7 @@ export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: t
   if (p.mode === 'walk') { if (stepPath(p, dt, .75)) startPersonAct(p); }
   else if (p.mode === 'act') {
     p.timer -= gdt;
-    if (p.want && p.spot.startsWith('closet') && p.timer < p.dur / 2) p.wear = p.want;   // clothes swap halfway through
+    if (p.timer < p.dur / 2) { if (p.want && p.spot.startsWith('closet')) setWear(p, p.want); if (p.coatWant != null && p.spot.startsWith('door')) p.coat = p.coatWant; }   // clothes swap halfway through
     const hm = house.meal, sp = SPOTS[p.spot], eating = p.spot === 'eat1' || p.spot === 'eat2';
     if (sp.pose === 'lie' && !bedtime(p) && !p.cmd && !napping(p)) p.timer = 0;
     if (bedtime(p) && sp.pose !== 'lie' && !p.cmd) cut(p, 2);
@@ -398,12 +412,12 @@ export function updatePerson(p, gdt) {   // gdt: in-game minutes (timers); dt: t
   r.head.rotation.x = hx;
   r.head.rotation.y = sp && sp.anim === 'chop' && Math.sin(T * .5) > .7 ? -.6 : 0;
   p.gy = (p.gy || 0) + ((outdoors(roomOf(p.x, p.z)) ? -.4 : 0) - (p.gy || 0)) * Math.min(1, dt * 6);
-  r.beanie.visible = r.scarf.visible = season === WINTER && outdoors(roomOf(p.x, p.z));
+  r.setCoat(!!p.coat); r.beanie.visible = r.scarf.visible = !!p.coat && season === WINTER;   // outerwear from the front door
   r.setEyes(!lie && (T % 4.7) > .13);
-  const want = p.wear + '-' + season;
+  const want = p.wear + '-' + season + '-' + p.look;
   if (p.outfitKey !== want) {   // change clothes only when needed (textures are rebuilt)
     p.outfitKey = want;
-    r.setOutfit(p.wear === 'pj' ? { ...PJS[p.id], ...(season === SUMMER && { short: true, shorts: true }) } : p.wear === 'workout' ? workoutOutfit(p.id, season) : OUTFITS[p.id][season]);
+    r.setOutfit(p.wear === 'pj' ? { ...PJS[p.id], ...(season === SUMMER && { short: true, shorts: true }) } : p.wear === 'workout' ? workoutOutfit(p.id, season) : OUTFITS[p.id][season][p.look]);
   }   // eyes closed while sleeping, and a little blink every few seconds   // bundled up outdoors in winter
   r.root.position.set(p.x, (lie ? .72 : 0) + p.gy, p.z); r.root.rotation.order = 'YXZ'; r.root.rotation.set(lie ? -Math.PI / 2 : 0, p.heading, 0);   // YXZ: tip over first, then turn, so the heading is the way the head points when lying (head toward -sin h, -cos h)
   if (sp && sp.anim === 'wand') {   // feather toy dances in front of them; stick runs from hand to toy

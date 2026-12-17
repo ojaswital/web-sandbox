@@ -158,9 +158,16 @@ export function makePerson(c) {
     arms.forEach(a => { a.children[0].visible = a.children[2].visible = !o.short; a.children[3].visible = a.children[4].visible = !!o.short; });
     shins.forEach(m => m.material = o.shorts ? mS : mP);
   }
+  // outdoor jacket, put on at the front door when it's cool (setCoat): puffer body, sleeves, collar and a zip
+  const jm = fabric(c.jacket || '#6b7a4a'), jacketParts = [];
+  const jb = group(0, 0, 0, 0, body); add(new THREE.CapsuleGeometry(.195, .26, 8, 20), jm, 0, .27, 0, jb).scale.z = .92; add(new THREE.TorusGeometry(.19, .04, 8, 22), jm, 0, .04, 0, jb).rotation.x = Math.PI / 2;
+  add(new THREE.TorusGeometry(.085, .04, 8, 20), jm, 0, .55, 0, jb).rotation.x = Math.PI / 2; B(.022, .4, .01, M('#d9d4c8'), 0, .3, .182, jb);
+  jacketParts.push(jb); arms.forEach(a => jacketParts.push(add(new THREE.CapsuleGeometry(.078, .27, 6, 12), jm, 0, -.19, 0, a)));
+  jacketParts.forEach(m => m.visible = false);
+  const setCoat = on => jacketParts.forEach(m => m.visible = on);
   setOutfit(c.outfit);
   const setEyes = open => { openEyes.forEach(m => m.visible = open); closedEyes.forEach(m => m.visible = !open); };
-  return { setEyes, root, body, arms, head, thighs, knees, book, mug, can, rake, racket, broom, vac, duster, pad, bowl, yarn, beanie, scarf, setOutfit };
+  return { setEyes, root, body, arms, head, thighs, knees, book, mug, can, rake, racket, broom, vac, duster, pad, bowl, yarn, beanie, scarf, setOutfit, setCoat };
 }
 export function makeCat(col, accent) {
   const root = new THREE.Group(); scene.add(root); excludeTree(root);

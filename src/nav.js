@@ -22,10 +22,11 @@ export const roomOf = (x, z) => inConservatory(x, z) ? 'P' : inCourt(x, z) ? 'N'
   : z < ROW2_Z ? (x >= PANTRY_X ? 'U' : x < BATH_X && z > BATH_Z ? 'T' : 'L')
   : x < BED3_X ? 'E' : x < KITCHEN_X ? 'S' : 'K';
 const ADJ = { B: ['L'], G: ['L', 'W', 'X'], W: ['G'], X: ['G'], C: ['L'], L: ['B', 'G', 'C', 'E', 'S', 'K', 'T', 'Y'], T: ['L'], E: ['L'], S: ['L'], K: ['L', 'U', 'P'], U: ['K'], P: ['K', 'Y'], Y: ['L', 'P', 'N'], N: ['Y'] };
-function roomRoute(a, b) {   // breadth-first search over rooms
-  const prev = { [a]: null }, q = [a];
-  while (q.length) { const r = q.shift(); if (r === b) break; for (const n of ADJ[r]) if (!(n in prev)) { prev[n] = r; q.push(n); } }
-  const route = []; for (let r = b; r; r = prev[r]) route.unshift(r); return route;
+const ROUTES = {};   // every sensible way between two rooms (no room twice, at most 6 rooms): the shortest on foot wins, e.g. out through the glass house's back door
+function roomRoutes(a, b) {
+  const key = a + b; if (ROUTES[key]) return ROUTES[key];
+  const out = [], dfs = (r, path) => { if (r === b) return out.push(path); if (path.length >= 6) return; for (const n of ADJ[r]) if (!path.includes(n)) dfs(n, [...path, n]); };
+  dfs(a, [a]); return ROUTES[key] = out;
 }
 // walking outdoors: never cut across the house; go round its corners (the house and glass house, with a margin)
 const OB = { x0: -9.2, x1: 13.7, z0: -11.9, z1: 5.5 }, CORNERS = [[OB.x0, OB.z0], [OB.x1, OB.z0], [OB.x1, OB.z1], [OB.x0, OB.z1]];
@@ -49,21 +50,31 @@ function around(a, b) {
   }
   return best || [];
 }
-export function buildPath(a, tx, tz, via = [], fromVia = []) {
-  const pts = buildPathRaw(a, tx, tz, via, fromVia), out = []; let prev = [a.x, a.z];
+function expand(a, pts) {   // outdoors, go round the corners of the house between points
+  const out = []; let prev = [a.x, a.z];
   for (const p of pts) { if (outdoors(roomOf(prev[0], prev[1])) && outdoors(roomOf(p[0], p[1]))) out.push(...around(prev, p)); out.push(p); prev = p; }
-  return bendAround(a.x, a.z, out);
+  return out;
 }
+const walkLen = (a, pts) => pts.reduce((sum, p, k) => sum + dist(k ? pts[k - 1] : [a.x, a.z], p), 0);
+function bestRoute(a, tx, tz, via, fromVia) {   // { route: rooms passed through, pts: the way there }
+  const r0 = roomOf(a.x, a.z), r1 = roomOf(tx, tz); let best = null;
+  for (const route of r0 === r1 ? [[r0]] : roomRoutes(r0, r1)) {
+    const pts = expand(a, buildPathRaw(a, tx, tz, via, fromVia, route)), len = walkLen(a, pts);
+    if (!best || len < best.len) best = { route, pts, len };
+  }
+  return best;
+}
+export const routeRooms = (a, tx, tz, via = [], fromVia = []) => bestRoute(a, tx, tz, via, fromVia).route;
+export const buildPath = (a, tx, tz, via = [], fromVia = []) => bendAround(a.x, a.z, bestRoute(a, tx, tz, via, fromVia).pts);
 export function bendAround(x, z, pts) {   // route each leg round furniture and walls (navgrid.js)
   const res = []; let prev = [x, z];
   for (const p of pts) { res.push(...routeLeg(prev[0], prev[1], p[0], p[1])); prev = p; }
   return res;
 }
-function buildPathRaw(a, tx, tz, via = [], fromVia = []) {
-  const r0 = roomOf(a.x, a.z), r1 = roomOf(tx, tz), pts = [];
-  if (r0 !== r1) {
+function buildPathRaw(a, tx, tz, via, fromVia, route) {
+  const pts = [];
+  if (route.length > 1) {
     pts.push(...[...fromVia].reverse());
-    const route = roomRoute(r0, r1);
     for (let i = 0; i < route.length - 1; i++) { const p = route[i], q = route[i + 1], d = DOORS[`${p}-${q}`] || DOORS[`${q}-${p}`]; pts.push(d[p], d[q]); }
     pts.push(...via);
   }

@@ -60,6 +60,10 @@ export const SPOTS = {
   curl:   { x: -.6, z: 3.6, h: -Math.PI / 2, pose: 'stand', anim: 'curl', icon: '💪', label: 'dumbbell curls' },
   water_izzy: { x: 0, z: 0, h: 0, pose: 'stand', anim: 'water', icon: '🪴', label: 'watering the plants' },   // the plant-watering round: coordinates are set stop by stop (sim.js)
   water_nik:  { x: 0, z: 0, h: 0, pose: 'stand', anim: 'water', icon: '🪴', label: 'watering the plants' },
+  door:  { x: -7.05, z: -4.95, h: -Math.PI / 2, pose: 'stand', anim: 'makebed', icon: '🧥', label: 'putting on shoes and a jacket' },   // the front door: shoes and outerwear on the way out (and off on the way in)
+  doorb:  { x: 10.95, z: 1.6, h: Math.PI / 2, pose: 'stand', anim: 'makebed', icon: '🧥', label: 'putting on shoes and a jacket' },   // the glass house's back door
+  doorb2: { x: 10.6, z: 1.05, h: Math.PI / 2, pose: 'stand', anim: 'makebed', icon: '🧥', label: 'putting on shoes and a jacket' },
+  door2: { x: -7.05, z: -4.25, h: -Math.PI / 2, pose: 'stand', anim: 'makebed', icon: '🧥', label: 'putting on shoes and a jacket' },
   closet:  { x: .4, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // picking something from the walk-in closet's rail
   closet2: { x: 1.1, z: -9.85, h: Math.PI, pose: 'stand', anim: 'browse', icon: '👗', label: 'changing clothes' },   // a second spot so both can change at once
   tennis1: { x: 12.6, z: -12.0, h: Math.PI / 2, pose: 'stand', anim: 'swing', icon: '🎾', label: 'playing tennis' },
