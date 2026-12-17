@@ -59,6 +59,14 @@ document.getElementById('rotR').onclick = () => rotateView(1);
 const showSpeed = () => document.getElementById('speed').innerHTML = `<span class="txt">Speed </span>${speedLabel()}`;
 showSpeed(); document.getElementById('speed').onclick = () => { cycleSpeed(); showSpeed(); };
 
+// full screen: button or the F key (hidden where the browser can't, e.g. iPhone Safari)
+const fullEl = document.getElementById('full'), root = document.documentElement;
+const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.();
+if (!root.requestFullscreen) fullEl.style.display = 'none';
+fullEl.onclick = toggleFull;
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) toggleFull(); });
+document.addEventListener('fullscreenchange', () => fullEl.textContent = document.fullscreenElement ? '🗗' : '⛶');
+
 // season picker in the top-left panel
 const seasonsEl = document.getElementById('seasons');
 seasonsEl.innerHTML = Object.entries(SEASONS).map(([k, v]) => `<button data-s="${k}" title="${v.name}">${v.icon}<span class="txt"> ${v.name}</span></button>`).join('');

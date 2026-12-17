@@ -63,13 +63,13 @@ function mood(p) {   // each day everyone fancies different things
   const m = {}; for (const k in SPOTS) m[k] = rand(.4, 1.6);
   m.fav = pick(FAVS.filter(k => likes(p, k))); m[m.fav] *= 3.5; m.bench2 = m.bench1; m.patio2 = m.patio1; return m;
 }
-// Things each person does once a day, whatever their mood: a morning workout (Oj also runs, before or after the gym), tennis for Suj (Oj joins on some days),
+// Things each person does once a day, whatever their mood: a morning workout on both the dumbbells and the smith machine (Oj also runs, before or after the gym), tennis for Suj (Oj joins on some days),
 // some time with the pets and something creative. Each has a window; the first one that is due is picked before the random choices below.
 const CREATIVE = { izzy: ['paint', 'crochet', 'draw', 'sew', 'knit', 'bake'], nik: ['draw', 'paint', 'bake', 'sew'] };   // Suj tries a craft too on his creative day
 const dailyDue = p => (p.daily || []).find(t => !t.done && hour >= t.from && hour < t.to && !(t.dry && raining) && (!t.ready || t.ready()) && t.keys.some(k => free(k, p)));
 function planDaily(p) {
-  const gym = { keys: p.id === 'izzy' ? ['curl', 'lift'] : ['lift', 'curl'], from: p.wake + .5, to: 11.5 }, daily = [{ keys: ['freshen'], from: p.wake, to: p.wake + 1.5 }, gym];   // freshen up in the ensuite first thing
-  if (p.id === 'izzy') { const run = { keys: ['jog'], from: p.wake + .5, to: 11.5 }; daily.splice(Math.random() < .5 ? 1 : 2, 0, run); }   // before or after the gym
+  const gym = (p.id === 'izzy' ? ['curl', 'lift'] : ['lift', 'curl']).map(k => ({ keys: [k], from: p.wake + .5, to: 13 })), daily = [{ keys: ['freshen'], from: p.wake, to: p.wake + 1.5 }, ...gym];   // freshen up first thing, then both gym sessions: dumbbells and the smith machine
+  if (p.id === 'izzy') { const run = { keys: ['jog'], from: p.wake + .5, to: 13 }; daily.splice(Math.random() < .5 ? 1 : 3, 0, run); }   // before or after the gym
   if (p.id === 'nik') daily.push({ keys: ['tennis1'], from: house.tennis.t, to: 19.5, dry: true, soon: true });
   else if (house.tennis.oj) daily.push({ keys: ['tennis2'], from: house.tennis.t, to: 19.5, dry: true, soon: true });
   daily.push({ keys: ['playcats'], from: rand(9, 18), to: 20.5, ready: () => cats.some(wandReady) });
@@ -135,10 +135,8 @@ function choosePerson(p) {
   if (hour >= 9 && hour < 21) w.bench1 = w.bench2 = (partnerOnBench ? 6 : hour >= 17.5 ? 1.8 : 1) * g;          // incl. sunset + stargazing
   const partnerOnCourt = people.some(q => q !== p && q.mode === 'act' && /^tennis/.test(q.spot));
   if (hour >= 9 && hour < 19) w.tennis1 = w.tennis2 = (partnerOnCourt ? 6 : .6) * g * (season === WINTER ? .3 : 1);   // a game when the other one is already out there
-  Object.assign(w, { lift: hour < 21 ? 1.1 : 0, curl: hour < 21 ? .9 : 0 });
   const partnerOnPatio = people.some(q => q !== p && q.mode === 'act' && /^patio/.test(q.spot));
   if (hour >= 8 && hour < 20.5) w.patio1 = w.patio2 = (partnerOnPatio ? 6 : 1) * g;
-  if ((hour >= 7 && hour < 10) || (hour >= 16 && hour < 18)) w.jog = (hour < 10 ? 1.6 : .8) * (season === WINTER ? .4 : 1);                    // morning / late-afternoon runs
   const c = house.cleanDay ? 4 : .35;                                                                            // cleaning, mostly on cleaning days
   Object.assign(w, { sweep: c, vacuum: c, dust: c * .8, makebed: hour < 12 ? 1 + c : 0 });
   Object.assign(w, { catroom: c * .8, freshen: hour < 9.5 ? 1.2 : hour > 20.5 ? 1.5 : .25, guestnook: 1.2, laundry: .6, greenhouse: 1.3 * (raining ? 1.8 : 1), sunread: hour < 20.5 ? 1.2 * (raining || season === WINTER ? 1.6 : 1) : 0, sunroom: hour < 20.5 ? 1.1 * (raining || season === WINTER ? 2 : 1) : 0 });   // the new rooms: cat room, bathroom, plant room
