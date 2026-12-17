@@ -4,7 +4,7 @@ import { makeCat, makePerson } from './characters.js';
 import { FALL, GARDEN, SUMMER, WINTER, fireLit, onSeason, raining, season } from './season.js';
 import { growPile, resetPile } from './yard.js';
 import { keys } from './scene.js';
-import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, walkPace, weekend } from './clock.js';
+import { Q, dayIdx, hour, mT, mdt, night, onNewDay, simT, speed, walkPace, weekend } from './clock.js';
 import { ORDER, ROOM_NAME, buildPath, outdoors, roomOf, stepPath } from './nav.js';
 import { waterStops } from './watering.js';
 import { CAT_SPOTS, LAP, OPEN, PLAY, PLAY_SPOTS, SPOTS, TOGETHER, WAND_AT, WORKOUT, pathAt, updateBenchMood } from './activities.js';
@@ -282,6 +282,10 @@ export function command(p, value, dur) {   // dur in in-game minutes (= sim seco
 people.forEach((p, i) => {
   p.wear = bedtime(p) || hour < 11 ? 'pj' : 'day';   // start the way the old rules dressed them
   if (i === 0 && Q.has('do')) { p.x = 1.5; p.z = 1.5; p.didForce = true; return goTo(p, Q.get('do'), SPOTS); }   // testing aid: ?do=<activity>
+  if (!bedtime(p) && speed < 1) {   // real time: they are in the middle of whatever they usually do at this hour, not starting the day
+    p.x = [0, 1][i]; p.z = -3; p.wear = hour < p.wake + 1.5 ? 'pj' : 'day'; p.hadCoffee = hour >= p.wake + 1; return;
+  }
+  if (!bedtime(p) && hour < 11) { const k = ['sleep1', 'sleep2'][i]; p.target = k; taken[k] = p; startPersonAct(p); p.napUntil = null; return; }   // up early (before 11 am): start in bed, then get up into the usual morning routine
   const k = bedtime(p) ? ['sleep1', 'sleep2'][i] : ['paint', 'laptop'][i]; p.target = k; taken[k] = p; startPersonAct(p);
 });
 Object.assign(cats[1], { target: 'catbed' }); taken.catbed = cats[1]; startCatAct(cats[1]);
